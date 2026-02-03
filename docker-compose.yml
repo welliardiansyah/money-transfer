@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: money-transfer-postgres
+    environment:
+      POSTGRES_USER: wells
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: wells
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wells"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - money-transfer-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: money-transfer-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - money-transfer-network
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: money-transfer-api
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - money-transfer-network
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: money-transfer-worker
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - money-transfer-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  money-transfer-network:
+    driver: bridge
