@@ -156,11 +156,19 @@ psql -U postgres -c "SELECT version();"
 make build
 
 # Terminal 1: Run API server
-make run-api
+go run ./cmd/api/main.go
+# or
+cd cmd/api && go run main.go
+# or from project root
+go run ./cmd/api
 # Expected output: Server running on :8080
 
 # Terminal 2: Run background worker
-make run-worker
+go run ./cmd/worker/main.go
+# or
+cd cmd/worker && go run main.go
+# or from project root
+go run ./cmd/worker
 # Expected output: Worker started, listening for transfers
 ```
 
